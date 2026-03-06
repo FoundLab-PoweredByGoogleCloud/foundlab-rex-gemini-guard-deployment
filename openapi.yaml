@@ -1,0 +1,46 @@
+swagger: "2.0"
+info:
+  title: "REX Gemini Guard API"
+  description: "Secure Zero-Persistence Gateway for Vertex AI"
+  version: "1.0.0"
+
+host: "api-gateway-${project_id}.cloud.google.com"  # Placeholder
+
+schemes:
+  - "https"
+
+paths:
+  /v1/decision:
+    post:
+      summary: "Get AI Decision"
+      operationId: "getDecision"
+      parameters:
+        - in: "body"
+          name: "body"
+          required: true
+          schema:
+            type: "object"
+            properties:
+              prompt:
+                type: "string"
+              model:
+                type: "string"
+      responses:
+        200:
+          description: "Successful decision stream"
+          schema:
+            type: "string"
+      x-google-backend:
+        address: "${backend_url}/v1/decision"
+        protocol: "h2"
+
+  /health:
+    get:
+      summary: "Health Check"
+      operationId: "healthCheck"
+      responses:
+        200:
+          description: "Service is healthy"
+      x-google-backend:
+        address: "${backend_url}/health"
+        protocol: "h2"

@@ -1,0 +1,127 @@
+# ══════════════════════════════════════════════════════════════════════════════
+# schema.yaml — REX Gemini Guard · GCP Marketplace Deployment Schema
+# FoundLab · security@foundlab.com.br
+#
+# This file defines the form presented to the buyer in the GCP Marketplace
+# console during deployment. Each property maps directly to a Terraform variable.
+# The buyer never sees the underlying Terraform — they only fill in this form.
+# ══════════════════════════════════════════════════════════════════════════════
+
+info:
+  title: REX Gemini Guard
+  version: "1.0"
+  description: >
+    REX Gemini Guard is a zero-persistence AI decision proxy for Vertex AI (Gemini).
+    It enforces cryptographic audit trails via Cloud KMS signatures and BigQuery,
+    ensuring no prompt or response content is ever stored — only tamper-proof hashes.
+  contact_info:
+    email: security@foundlab.com.br
+    url: https://foundlab.com.br/rex
+
+# ── Input Properties (buyer-facing form fields) ───────────────────────────────
+properties:
+
+  # Required: The buyer's GCP project where everything will be deployed.
+  # The Marketplace injects this automatically when the buyer selects a project.
+  project_id:
+    type: string
+    x-google-marketplace:
+      type: DEPLOYMENT_MANAGER_AUTOGEN_SOLUTION_ID
+    title: GCP Project ID
+    description: >
+      The GCP project where REX Gemini Guard will be deployed. All resources
+      (Cloud Run, BigQuery, KMS, Load Balancer) are created within this project.
+
+  # Required: the buyer's domain for the managed SSL certificate.
+  # The service will be reachable at https://<domain_name>/v1/decision
+  domain_name:
+    type: string
+    title: Domain Name
+    description: >
+      The fully qualified domain name for the HTTPS endpoint
+      (e.g. rex.yourcompany.com). A Google-managed SSL certificate will
+      be provisioned automatically. You must create a DNS A record pointing
+      this domain to the Load Balancer IP provided in the deployment outputs.
+    pattern: '^([a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$'
+    x-google-marketplace:
+      type: STRING
+
+  # GCP region — default is Brazil (LGPD/BCB compliance).
+  # Offered as a dropdown so buyers cannot type an invalid value.
+  region:
+    type: string
+    title: Deployment Region
+    description: >
+      GCP region where all resources will be created. The default is
+      southamerica-east1 (São Paulo), which satisfies LGPD and BCB
+      data residency requirements for Brazilian financial institutions.
+      Change only if your compliance framework explicitly allows it.
+    default: southamerica-east1
+    enum:
+      - southamerica-east1   # São Paulo — LGPD/BCB default
+      - us-east1             # South Carolina
+      - us-central1          # Iowa
+      - europe-west1         # Belgium
+      - europe-west4         # Netherlands
+    x-google-marketplace:
+      type: STRING
+
+  # Scaling: minimum instances running at all times.
+  # Setting to 0 saves cost in dev/test but causes cold-start latency.
+  min_instances:
+    type: integer
+    title: Minimum Cloud Run Instances
+    description: >
+      The minimum number of Cloud Run instances kept warm at all times.
+      Set to 1 or higher for production workloads to avoid cold-start latency
+      on the first request. Set to 0 only for non-production environments.
+    default: 1
+    minimum: 0
+    maximum: 10
+    x-google-marketplace:
+      type: INTEGER
+
+  # Scaling: hard cap to protect against runaway costs.
+  max_instances:
+    type: integer
+    title: Maximum Cloud Run Instances
+    description: >
+      Hard ceiling on Cloud Run autoscaling. This is a cost-protection cap —
+      the service will return HTTP 429 rather than scale beyond this limit.
+      200 is suitable for most enterprise workloads.
+    default: 200
+    minimum: 1
+    maximum: 1000
+    x-google-marketplace:
+      type: INTEGER
+
+  # Optional: Cloud Monitoring notification channels for alerts.
+  # Buyers can leave this empty and configure alerts later via Cloud Monitoring.
+  notification_email:
+    type: string
+    title: Alert Notification Email (Optional)
+    description: >
+      Email address to receive critical alerts (high error rate, ledger write
+      failures). You can leave this blank and configure notification channels
+      manually in Cloud Monitoring after deployment.
+    default: ""
+    x-google-marketplace:
+      type: STRING
+
+  # Whether to enable the optional API Gateway governance layer.
+  api_gateway_enabled:
+    type: boolean
+    title: Enable API Gateway
+    description: >
+      Deploys an API Gateway in front of the Load Balancer for additional
+      governance, request validation, and monitoring. Recommended for
+      production. Adds ~2 minutes to deployment time.
+    default: true
+    x-google-marketplace:
+      type: BOOLEAN
+
+# ── Required fields (must always be present) ─────────────────────────────────
+required:
+  - project_id
+  - domain_name
+  - region

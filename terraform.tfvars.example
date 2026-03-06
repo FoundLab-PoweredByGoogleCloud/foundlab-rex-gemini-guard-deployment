@@ -1,0 +1,19 @@
+# ══════════════════════════════════════════════════════════════════════════════
+# terraform.tfvars.example
+# Copy to terraform.tfvars and fill in your values.
+# NEVER commit terraform.tfvars to Git — add to .gitignore
+# ══════════════════════════════════════════════════════════════════════════════
+
+project_id   = "your-project-id"           # Your GCP project ID
+region       = "southamerica-east1"        # Keep for LGPD/BCB data residency
+environment  = "production"
+domain_name  = "rex.example.com"           # Your domain for SSL cert
+image_tag    = "latest"
+min_instances = 1
+max_instances = 200
+github_owner  = "your-org"                  # Your GitHub org
+github_repo   = "rex-gemini-guard"          # Your GitHub repo name
+
+# Get notification channel IDs with:
+# gcloud monitoring channels list --project=YOUR_PROJECT_ID
+notification_channels = []
